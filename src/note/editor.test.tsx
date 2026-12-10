@@ -804,6 +804,56 @@ describe("围栏代码块", () => {
     expect(list?.content?.[0].content?.[0].type).toBe("paragraph");
     expect(list?.content?.[1].content?.[0].type).toBe("paragraph");
   });
+
+  /** 光标放到文档第一个代码块的文字末尾。 */
+  function codeBlockAt(text: string): NoteContent {
+    return {
+      type: "doc",
+      content: [{ type: "codeBlock", content: [{ type: "text", text }] }],
+    };
+  }
+
+  it("代码块里连按回车只换行，空行不会被吃掉", async () => {
+    const editor = await mount(codeBlockAt("abc"));
+    editor.commands.setTextSelection(4);
+
+    // 三次回车以前会踩到 Tiptap 的「三连回车退出代码块」：删掉刚打的两行空行，
+    // 把光标弹到下面的新段落，用户看到的是回车打出来的空行凭空消失。
+    for (let i = 0; i < 3; i++) fireEvent.keyDown(editor.view.dom, { key: "Enter" });
+
+    // StarterKit 的 TrailingNode 会在末尾补一个空段落，所以这里只看代码块本身。
+    const doc = (editor.getJSON() as JSONContent).content ?? [];
+    expect(doc[0]?.type).toBe("codeBlock");
+    expect(doc[0]?.content?.[0]?.text).toBe("abc\n\n\n");
+    expect(doc[1]).toMatchObject({ type: "paragraph" });
+  });
+
+  it("代码块里粘贴多行文本原样进来，不变成别的块", async () => {
+    const editor = await mount(codeBlockAt("abc"));
+    editor.commands.setTextSelection(4);
+
+    paste(
+      editor.view.dom,
+      "```\n- 第一行\n    缩进保留\n# 不是标题\n```",
+    );
+
+    const doc = (editor.getJSON() as JSONContent).content ?? [];
+    expect(doc[0]?.type).toBe("codeBlock");
+    // 代码里 ``` - # 都是字面量，一个字符都不该被解析掉
+    expect(doc[0]?.content?.[0]?.text).toBe(
+      "abc```\n- 第一行\n    缩进保留\n# 不是标题\n```",
+    );
+  });
+
+  it("代码块里粘贴的 CRLF 归一成换行，选中内容被整段替换", async () => {
+    const editor = await mount(codeBlockAt("abc"));
+    editor.commands.setTextSelection({ from: 1, to: 4 });
+
+    paste(editor.view.dom, "第一行\r\n第二行");
+
+    const doc = (editor.getJSON() as JSONContent).content ?? [];
+    expect(doc[0]?.content?.[0]?.text).toBe("第一行\n第二行");
+  });
 });
 
 describe("右下角字符数", () => {

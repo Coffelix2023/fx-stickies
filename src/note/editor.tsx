@@ -41,6 +41,7 @@ import { ScrollArrows, useScrollEdges } from "./ScrollStrip";
 import { FencedParagraph } from "./fenced-paragraph";
 import { PlainTextPaste } from "./plain-text-paste";
 import { SystemClipboardPaste } from "./clipboard-paste";
+import { SlashCommands } from "./slash-menu";
 import { applyFrozenTops, frozenTops } from "./frozen-rows";
 /**
  * 块级命令执行前先确保编辑器有焦点。
@@ -188,7 +189,11 @@ function moveLine(editor: Editor, step: -1 | 1): boolean {
 }
 
 const extensions = [
-  StarterKit,
+  StarterKit.configure({
+    // 代码块里回车就是换行。Tiptap 默认在三连回车时删掉刚敲的两行空行、
+    // 把光标弹到下面的新段落，用户打的换行凭空消失。离开代码块走 ↓ 或 ⌘-Enter。
+    codeBlock: { exitOnTripleEnter: false },
+  }),
   TableKit,
   Markdown.configure({ markedOptions: { gfm: true } }),
   NoteImage,
@@ -200,6 +205,8 @@ const extensions = [
   TextAlign.configure({ types: ["paragraph", "heading"] }),
   TabIndent,
   MoveBlock,
+  // 斜杠菜单只列工具栏里标了 slash 的那几项，执行走同一份命令。
+  SlashCommands.configure({ items: () => ITEMS.filter((item) => item.slash) }),
 ];
 
 
@@ -233,6 +240,8 @@ type Item = {
   after?: true;
   /** 块级命令，执行前先把光标放进正文。见 focusBlock。 */
   block?: true;
+  /** 也进 `/` 菜单。只放那种「敲个斜杠就能想到要用」的块级命令。 */
+  slash?: true;
 };
 
 const ITEMS: Item[] = [
@@ -255,6 +264,7 @@ const ITEMS: Item[] = [
     active: (editor) => editor.isActive("heading", { level: 1 }),
     run: (editor) => editor.chain().focus().toggleHeading({ level: 1 }).run(),
     block: true,
+    slash: true,
   },
   {
     label: "二级标题",
@@ -262,6 +272,7 @@ const ITEMS: Item[] = [
     active: (editor) => editor.isActive("heading", { level: 2 }),
     run: (editor) => editor.chain().focus().toggleHeading({ level: 2 }).run(),
     block: true,
+    slash: true,
   },
   {
     label: "三级标题",
@@ -269,6 +280,7 @@ const ITEMS: Item[] = [
     active: (editor) => editor.isActive("heading", { level: 3 }),
     run: (editor) => editor.chain().focus().toggleHeading({ level: 3 }).run(),
     block: true,
+    slash: true,
     after: true,
   },
   {
@@ -302,6 +314,7 @@ const ITEMS: Item[] = [
     active: (editor) => editor.isActive("bulletList"),
     run: (editor) => editor.chain().focus().toggleBulletList().run(),
     block: true,
+    slash: true,
   },
   {
     label: "有序列表",
@@ -309,6 +322,7 @@ const ITEMS: Item[] = [
     active: (editor) => editor.isActive("orderedList"),
     run: (editor) => editor.chain().focus().toggleOrderedList().run(),
     block: true,
+    slash: true,
   },
   {
     label: "引用",
@@ -316,6 +330,7 @@ const ITEMS: Item[] = [
     active: (editor) => editor.isActive("blockquote"),
     run: (editor) => editor.chain().focus().toggleBlockquote().run(),
     block: true,
+    slash: true,
     after: true,
   },
   {
@@ -324,12 +339,14 @@ const ITEMS: Item[] = [
     active: (editor) => editor.isActive("codeBlock"),
     run: (editor) => editor.chain().focus().toggleCodeBlock().run(),
     block: true,
+    slash: true,
   },
   {
     label: "分割线",
     icon: Minus,
     active: () => false,
     run: (editor) => editor.chain().focus().setHorizontalRule().run(),
+    slash: true,
     after: true,
   },
   {

@@ -159,6 +159,51 @@
   background: var(--note-line);
 }
 
+/* `/` 命令菜单：挂在便签根节点里、由 suggestion 用 Floating UI 定位（fixed），
+   所以这里只写盒子本身，位置和滚动跟随都不归 CSS 管。 */
+.note-slash {
+  z-index: 40;
+  min-width: 128px;
+  max-height: 232px;
+  overflow-y: auto;
+  padding: 4px;
+  border: 1px solid var(--note-line);
+  border-radius: 8px;
+  background: var(--note-paper);
+  color: var(--note-ink);
+  box-shadow: 0 10px 24px -12px color-mix(in srgb, var(--note-ink) 55%, transparent);
+  font-size: 12px;
+}
+
+.note-slash-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 5px 6px;
+  border-radius: 5px;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.note-slash-item svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+
+/* 键盘走上去和鼠标悬停长得一样：选哪项都不用在两种高亮之间换算。 */
+.note-slash-item[data-active="true"],
+.note-slash-item:hover {
+  background: var(--note-spine);
+  color: var(--note-on-spine);
+}
+
+.note-slash-empty {
+  padding: 6px;
+  color: var(--note-muted);
+}
+
 /* 底色抽屉 - 和工具栏同一个位置：贴在脊条下面，正文自己缩到剩余高度。
    两组色板共二十枚，一行放不下就横向滚动，溢出时两端架箭头。 */
 .note-paper-drawer {

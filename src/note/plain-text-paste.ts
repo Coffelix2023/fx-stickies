@@ -40,6 +40,15 @@ function trimBlankLines(raw: string): string {
  * 用户看到的是「粘贴总是另起一行」，段落外边距还把行距撑宽。
  */
 export function insertPastedText(editor: Editor, raw: string): boolean {
+  // 光标已经在代码块里：代码块的内容就是字面量，` ``` `、`-`、`#` 都是字，
+  // 送进 Markdown 解析器只会被拆成别的块。原样插入，保留换行与缩进。
+  if (editor.isActive("codeBlock")) {
+    editor.view.dispatch(
+      editor.state.tr.insertText(raw.replace(/\r\n?/g, "\n")).scrollIntoView(),
+    );
+    return true;
+  }
+
   const text = trimBlankLines(raw);
   // 只粘了空行：什么都不插，也不在文档里留下空段落。
   if (!text) return true;
